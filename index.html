@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Schrittzähler</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f0f1a;
+      color: #fff;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 40px 24px 48px;
+      user-select: none;
+    }
+
+    h1 {
+      font-size: 1.1rem;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #888;
+    }
+
+    .ring-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    svg.ring {
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg { fill: none; stroke: #1e1e2e; stroke-width: 12; }
+    .ring-fill {
+      fill: none;
+      stroke: url(#grad);
+      stroke-width: 12;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.4s ease;
+    }
+
+    .center-text {
+      position: absolute;
+      text-align: center;
+    }
+
+    .step-count {
+      font-size: 4.5rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -2px;
+    }
+
+    .step-label {
+      font-size: 0.85rem;
+      color: #888;
+      margin-top: 4px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .stats {
+      display: flex;
+      gap: 20px;
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .stat-card {
+      flex: 1;
+      background: #1a1a2e;
+      border-radius: 16px;
+      padding: 16px 12px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: #a78bfa;
+    }
+
+    .stat-unit {
+      font-size: 0.7rem;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .stat-name {
+      font-size: 0.75rem;
+      color: #aaa;
+      margin-top: 2px;
+    }
+
+    .goal-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 360px;
+      background: #1a1a2e;
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+
+    .goal-row label {
+      font-size: 0.8rem;
+      color: #888;
+      white-space: nowrap;
+    }
+
+    .goal-row input[type=range] {
+      flex: 1;
+      accent-color: #a78bfa;
+    }
+
+    #goalDisplay {
+      font-size: 0.85rem;
+      color: #a78bfa;
+      min-width: 44px;
+      text-align: right;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 16px;
+      width: 100%;
+      max-width: 360px;
+    }
+
+    button {
+      flex: 1;
+      padding: 16px;
+      border: none;
+      border-radius: 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:active { transform: scale(0.96); }
+
+    #toggleBtn {
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      color: #fff;
+    }
+
+    #toggleBtn.active {
+      background: linear-gradient(135deg, #be185d, #ec4899);
+    }
+
+    #resetBtn {
+      background: #1a1a2e;
+      color: #888;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #555;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    .status-dot.active {
+      background: #4ade80;
+      box-shadow: 0 0 8px #4ade80;
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .permission-hint {
+      font-size: 0.75rem;
+      color: #555;
+      text-align: center;
+      max-width: 280px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1><span class="status-dot" id="dot"></span>Schrittzähler</h1>
+
+  <div class="ring-wrapper">
+    <svg class="ring" width="240" height="240" viewBox="0 0 240 240">
+      <defs>
+        <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" style="stop-color:#7c3aed"/>
+          <stop offset="100%" style="stop-color:#ec4899"/>
+        </linearGradient>
+      </defs>
+      <circle class="ring-bg" cx="120" cy="120" r="108"/>
+      <circle class="ring-fill" id="ringFill" cx="120" cy="120" r="108"
+        stroke-dasharray="678.6"
+        stroke-dashoffset="678.6"/>
+    </svg>
+    <div class="center-text">
+      <div class="step-count" id="stepCount">0</div>
+      <div class="step-label">Schritte</div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-value" id="distVal">0.00</div>
+      <div class="stat-unit">km</div>
+      <div class="stat-name">Distanz</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="calVal">0</div>
+      <div class="stat-unit">kcal</div>
+      <div class="stat-name">Kalorien</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="timeVal">0:00</div>
+      <div class="stat-unit">min</div>
+      <div class="stat-name">Zeit</div>
+    </div>
+  </div>
+
+  <div class="goal-row">
+    <label for="goalSlider">Ziel</label>
+    <input type="range" id="goalSlider" min="1000" max="20000" step="500" value="10000" />
+    <span id="goalDisplay">10.000</span>
+  </div>
+
+  <div class="buttons">
+    <button id="toggleBtn" onclick="toggle()">Start</button>
+    <button id="resetBtn" onclick="resetAll()">Zurücksetzen</button>
+  </div>
+
+  <p class="permission-hint" id="hint">Drücke Start und erlaube den Zugriff auf den Bewegungssensor.</p>
+
+<script>
+  const CIRCUMFERENCE = 2 * Math.PI * 108; // ~678.6
+
+  let steps = 0;
+  let running = false;
+  let startTime = null;
+  let timerInterval = null;
+  let goal = 10000;
+
+  // Step detection state
+  let lastMag = 0;
+  let lastPeak = false;
+  const THRESHOLD = 1.2;   // sensitivity (m/s²) – tweak if needed
+  const COOLDOWN = 300;     // ms between steps
+  let lastStepTime = 0;
+
+  // Load saved data
+  const saved = JSON.parse(localStorage.getItem('stepData') || '{}');
+  if (saved.steps) steps = saved.steps;
+  if (saved.goal)  goal  = saved.goal;
+  updateUI();
+
+  document.getElementById('goalSlider').value = goal;
+  document.getElementById('goalDisplay').textContent = goal.toLocaleString('de');
+
+  document.getElementById('goalSlider').addEventListener('input', function() {
+    goal = parseInt(this.value);
+    document.getElementById('goalDisplay').textContent = goal.toLocaleString('de');
+    save();
+    updateRing();
+  });
+
+  function toggle() {
+    if (!running) startTracking();
+    else stopTracking();
+  }
+
+  async function startTracking() {
+    // iOS 13+ requires permission
+    if (typeof DeviceMotionEvent !== 'undefined' &&
+        typeof DeviceMotionEvent.requestPermission === 'function') {
+      try {
+        const perm = await DeviceMotionEvent.requestPermission();
+        if (perm !== 'granted') {
+          setHint('Zugriff auf Bewegungssensor verweigert.');
+          return;
+        }
+      } catch(e) {
+        setHint('Fehler bei der Berechtigungsanfrage: ' + e.message);
+        return;
+      }
+    }
+
+    if (typeof DeviceMotionEvent === 'undefined') {
+      setHint('Dein Browser unterstützt den Bewegungssensor leider nicht.');
+      return;
+    }
+
+    running = true;
+    startTime = Date.now();
+    window.addEventListener('devicemotion', onMotion);
+    timerInterval = setInterval(updateTimer, 1000);
+
+    document.getElementById('toggleBtn').textContent = 'Pause';
+    document.getElementById('toggleBtn').classList.add('active');
+    document.getElementById('dot').classList.add('active');
+    setHint('Sensor aktiv – trag dein Handy einfach in der Tasche.');
+  }
+
+  function stopTracking() {
+    running = false;
+    window.removeEventListener('devicemotion', onMotion);
+    clearInterval(timerInterval);
+
+    document.getElementById('toggleBtn').textContent = 'Weiter';
+    document.getElementById('toggleBtn').classList.remove('active');
+    document.getElementById('dot').classList.remove('active');
+    setHint('Pausiert. Drücke Weiter, um fortzufahren.');
+    save();
+  }
+
+  function onMotion(e) {
+    const a = e.accelerationIncludingGravity;
+    if (!a) return;
+
+    const mag = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+    // Simple low-pass filter
+    const smooth = 0.8 * lastMag + 0.2 * mag;
+    lastMag = smooth;
+
+    const now = Date.now();
+    if (smooth > THRESHOLD && !lastPeak && (now - lastStepTime) > COOLDOWN) {
+      lastPeak = true;
+      lastStepTime = now;
+      steps++;
+      updateUI();
+      save();
+    } else if (smooth <= THRESHOLD * 0.6) {
+      lastPeak = false;
+    }
+  }
+
+  function updateUI() {
+    document.getElementById('stepCount').textContent = steps.toLocaleString('de');
+    // Distance: avg step length ~0.75m
+    const dist = (steps * 0.75) / 1000;
+    document.getElementById('distVal').textContent = dist.toFixed(2);
+    // Calories: ~0.04 kcal per step (rough estimate)
+    document.getElementById('calVal').textContent = Math.round(steps * 0.04);
+    updateRing();
+  }
+
+  function updateRing() {
+    const pct = Math.min(steps / goal, 1);
+    const offset = CIRCUMFERENCE * (1 - pct);
+    document.getElementById('ringFill').style.strokeDashoffset = offset;
+  }
+
+  function updateTimer() {
+    if (!startTime) return;
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const m = Math.floor(elapsed / 60);
+    const s = String(elapsed % 60).padStart(2, '0');
+    document.getElementById('timeVal').textContent = m + ':' + s;
+  }
+
+  function resetAll() {
+    if (running) stopTracking();
+    steps = 0;
+    startTime = null;
+    document.getElementById('timeVal').textContent = '0:00';
+    document.getElementById('toggleBtn').textContent = 'Start';
+    localStorage.removeItem('stepData');
+    updateUI();
+    setHint('Zurückgesetzt. Drücke Start, um neu zu beginnen.');
+  }
+
+  function save() {
+    localStorage.setItem('stepData', JSON.stringify({ steps, goal }));
+  }
+
+  function setHint(msg) {
+    document.getElementById('hint').textContent = msg;
+  }
+</script>
+</body>
+</html>
